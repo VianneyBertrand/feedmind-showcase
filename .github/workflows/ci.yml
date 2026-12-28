@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main, post-mvp]
+  pull_request:
+    branches: [main, post-mvp]
+
+# A newer push stops the older run of a pull request. Left running, gitleaks could
+# list commits pushed after its checkout and fail on an unknown revision range.
+concurrency:
+  # Pushes to main each keep their own group: a queued run would be cancelled, and
+  # its commits never scanned.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# gitleaks-action lists the PR's commits, which needs `pull-requests: read`.
+# Without it the step died with 403 "Resource not accessible by integration" —
+# and because the following steps run in the same job, TypeScript, lint and the
+# whole test suite were *skipped* on every run since at least 2026-07-26. A
+# broken guard that silently disables the checks behind it is worse than no
+# guard: `main` looked verified and was not.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # gitleaks scans the commit range, so it needs history. With the
+          # default shallow clone it fails with "stderr is not empty" — which
+          # took the whole job down with it, tests included.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          # jsdom 30 (component tests) needs `webidl.util.markAsUncloneable`,
+          # added in Node 22. On Node 20 the whole unit-test run dies before a
+          # single assertion — and GitHub is deprecating Node 20 runners anyway.
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Security audit (critical only blocks; check highs manually)
+        run: |
+          pnpm audit --audit-level=critical --prod
+          pnpm audit --audit-level=high --prod || echo "::warning::Non-blocking HIGH vulnerabilities present — review periodically"
+
+      - name: Gitleaks — secret scanning
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint --max-warnings 0
+
+      - name: Design values
+        run: pnpm audit:tokens
+
+      - name: Copied code
+        run: pnpm audit:copies
+
+      - name: Unit tests
+        run: npx vitest run --project unit tests/unit/
+
+      - name: Convex integration tests
+        run: npx vitest run --project unit tests/convex/
+
+      - name: Browser for the component checks
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Components and accessibility
+        run: pnpm test:stories
+
+      # The build a preview gets: no database and no key.
+      - name: Build
+        run: pnpm build
+        env:
+          VERCEL_ENV: preview
+
+      - name: Page weight
+        run: pnpm check:weight

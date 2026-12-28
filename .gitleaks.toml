@@ -1,0 +1,17 @@
+title = "FeedMind"
+
+[extend]
+useDefault = true
+
+# Deliberately narrow: an allowlist on `tests/` as a whole would stop scanning
+# exactly the place where a real key is most likely to be pasted "just to try
+# something". Instead, test fixtures that need a secret-shaped value use the
+# `test-secret-` prefix, and only that prefix is excused.
+#
+# The signed-token tests need a deterministic key (they assert that a token
+# minted under one secret is rejected under another), and a deterministic key
+# long enough to be realistic scores high enough on entropy to trip
+# `generic-api-key`.
+[allowlist]
+description = "Fixture values prefixed with test-secret-"
+regexes = ['''test-secret-[0-9a-f]{8,}''']

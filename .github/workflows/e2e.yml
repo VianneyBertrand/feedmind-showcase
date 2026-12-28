@@ -1,0 +1,59 @@
+name: E2E
+
+# The suites in ci.yml call functions: they stay green while a button does
+# nothing or the CSP blocks a script. Playwright opens a real browser, so it
+# runs against what was actually put online.
+#
+# On `deployment_status` and not `push`: a push only starts the build, and
+# tests fired right away would check the previous version. Vercel sends this
+# event once the new one is up, with its URL.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: URL to test
+        required: true
+        default: https://feedmind.app
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Public demo only: signing in needs Google or a mailbox.
+      - name: Browser tests
+        env:
+          BASE_URL: ${{ inputs.base_url || github.event.deployment_status.environment_url }}
+        run: pnpm test:e2e
+
+      - name: Keep traces and screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7

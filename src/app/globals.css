@@ -1,0 +1,347 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Motion duration utilities — Tailwind 4 doesn't generate duration-<name>
+   from --duration-* vars under the @theme namespace. Define as proper
+   utilities so variants (data-[state=open]:duration-slower etc.) work. */
+@utility duration-fast { transition-duration: var(--duration-fast); }
+@utility duration-normal { transition-duration: var(--duration-normal); }
+@utility duration-slow { transition-duration: var(--duration-slow); }
+@utility duration-slower { transition-duration: var(--duration-slower); }
+@utility duration-slowest { transition-duration: var(--duration-slowest); }
+
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-schibsted), -apple-system, system-ui, sans-serif;
+  --font-sora: var(--font-sora-face), 'Sora', sans-serif;
+
+  /* === Bridge shadcn → DESIGN.md (FeedMind editorial vocabulary) ============
+     Source de vérité: les vars sémantiques FeedMind dans :root (canvas, ink,
+     surface, action, hairline, signal-*…). Les
+     utilities shadcn (bg-primary, text-foreground, border-border…) lisent ces
+     vars via ce pont, à un seul endroit. Ne jamais introduire --color-primary,
+     --color-background, etc. directement dans :root — passer par le pont. */
+
+  /* Surfaces */
+  --color-background:             var(--canvas);
+  --color-foreground:              var(--ink);
+  --color-card:                    var(--surface);
+  --color-card-foreground:         var(--ink);
+  --color-popover:                 var(--surface-sunken);
+  --color-popover-foreground:      var(--ink);
+
+  /* Actions: ink on paper. Blue is kept for time, and only for time. */
+  --color-primary:                 var(--action);
+  --color-primary-foreground:      var(--action-on);
+
+  /* Surface tones (muted = passif, accent = hover, secondary = variant —
+     même surface, foregrounds différents par rôle) */
+  --color-muted:                   var(--surface-subtle);
+  --color-muted-foreground:        var(--ink-muted);
+  --color-accent:                  var(--surface-subtle);
+  --color-accent-foreground:       var(--ink);
+  --color-secondary:               var(--surface-subtle);
+  --color-secondary-foreground:    var(--ink);
+
+  /* Lines + focus */
+  --color-border:                  var(--hairline);
+  --color-input:                   var(--field-line);
+  --color-ring:                    var(--ring-focus);
+
+  /* Status (signal) */
+  --color-destructive:             var(--signal-danger);
+  --color-destructive-foreground:  var(--signal-danger-on);
+  --color-success:                 var(--signal-success);
+  --color-success-foreground:      var(--signal-success-on);
+  --color-warning:                 var(--signal-warning);
+  --color-warning-foreground:      var(--signal-warning-on);
+
+  /* Time bar + long secondary text */
+  --color-time:                    var(--accent-time);
+  --color-time-track:              var(--time-track);
+  --color-soft-foreground:         var(--ink-soft);
+
+  /* === Expose DESIGN.md editorial tokens as Tailwind utilities ============
+     Without these, classes like `text-ink`, `bg-surface`, `border-hairline`,
+     `text-action` are ghost classes — they don't compile to real
+     utilities, so designmd-live v2 swaps survive only while connected
+     (via runtime :where() rules) and revert at disconnect.
+     One --color-<X> per entry in DESIGN.md colors:. */
+  --color-canvas:                  var(--canvas);
+  --color-surface:                 var(--surface);
+  --color-surface-sunken:          var(--surface-sunken);
+  --color-surface-subtle:          var(--surface-subtle);
+  --color-ink:                     var(--ink);
+  --color-ink-muted:               var(--ink-muted);
+  --color-ink-soft:                var(--ink-soft);
+  --color-accent-time:             var(--accent-time);
+  --color-action:                  var(--action);
+  --color-action-on:               var(--action-on);
+  --color-ring-focus:              var(--ring-focus);
+  --color-hairline:                var(--hairline);
+  --color-field-line:              var(--field-line);
+  --color-signal-danger:           var(--signal-danger);
+  --color-signal-danger-on:        var(--signal-danger-on);
+  --color-signal-success:          var(--signal-success);
+  --color-signal-success-on:       var(--signal-success-on);
+  --color-signal-warning:          var(--signal-warning);
+  --color-signal-warning-on:       var(--signal-warning-on);
+
+  /* === Spacing scale (DESIGN.md spacing: block) ==========================
+     Noms choisis pour éviter la collision avec Tailwind containers
+     (max-w-2xl/3xl/4xl/5xl restent natifs = 42rem/48rem/56rem/64rem).
+     Les noms xs/sm/md/lg/xl restent collisionnants — `max-w-xs..xl` dans
+     le code sont migrés en valeurs arbitraires (max-w-[Xrem]) pour
+     préserver les modals natives.
+     Pattern aligné Resend (awesome-design-md). */
+  --spacing-xxs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-xxl: 48px;
+  --spacing-section: 64px;
+  --spacing-page-top: 96px;
+
+  /* Motion scale — see DESIGN.md. Use these tokens, never duration-[Xms] arbitrary. */
+  --duration-fast: 150ms;     /* Micro interactions (focus, avatar ring, tag color) */
+  --duration-normal: 200ms;   /* Default UI transitions */
+  --duration-slow: 300ms;     /* Page-level, card expansion, hover lifts */
+  --duration-slower: 500ms;   /* Sheet open/close, landing header */
+  --duration-slowest: 700ms;  /* Decorative shimmer (landing CTAs only) */
+
+  /* Strict radius scale — see DESIGN.md. Use these tokens, never rounded-[Xpx]. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* Typography scale — see DESIGN.md. Use these tokens, not arbitrary text-[Xpx]. */
+  /* Set to the width of its container: --hero-ems is the width of the words in
+     ems, given by the hero for each language. */
+  --text-hero: calc(100cqw / var(--hero-ems, 5.5));
+  --text-hero--line-height: 0.95;
+  --text-hero--font-weight: 700;
+  --text-hero--letter-spacing: -0.045em;
+
+  --text-section: clamp(32px, 5vw, 56px);
+  --text-section--line-height: 1.08;
+  --text-section--font-weight: 700;
+  --text-section--letter-spacing: -0.025em;
+
+  --text-body-xl: 18px;
+  --text-body-xl--line-height: 1.5556;
+  --text-body-xl--font-weight: 400;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 1.1;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg--letter-spacing: -0.015em;
+
+  --text-display-md: 28px;
+  --text-display-md--line-height: 1.2;
+  --text-display-md--font-weight: 700;
+  --text-display-md--letter-spacing: -0.01em;
+
+  --text-title-xl: 20px;
+  --text-title-xl--line-height: 1.4;
+  --text-title-xl--font-weight: 600;
+
+  --text-title-md: 16px;
+  --text-title-md--line-height: 1.4;
+  --text-title-md--font-weight: 600;
+
+  --text-title-sm: 14px;
+  --text-title-sm--line-height: 1.4;
+  --text-title-sm--font-weight: 600;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 1.6;
+
+  --text-body: 14px;
+  --text-body--line-height: 1.55;
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.5;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-caption--font-weight: 500;
+
+}
+
+/* `[data-theme="light"]` is listed alongside `:root` rather than duplicating
+   the palette: dark mode is applied by the `.dark` class on <html>, and CSS
+   custom properties inherit, so any descendant that re-declares them wins for
+   its own subtree. That lets one element opt a whole branch back into the
+   light palette from inside a dark page — used by the public summary page,
+   which is opened from a digest email and should read like a document rather
+   than inherit whatever theme the reader's app happens to be in.
+
+   Before this, `data-theme="light"` was on that page but no rule targeted the
+   attribute, so it was inert and the page rendered dark. */
+:root,
+[data-theme="light"] {
+  /* === FeedMind editorial tokens =========================================
+     Three-layer architecture: primitives (oklch values) → semantic tokens
+     (canvas, ink, surface…) → alias tokens (--color-* in @theme inline,
+     consumed by shadcn utilities like bg-primary). DO NOT add --primary or
+     --background here — that vocabulary lives in the bridge above. */
+
+  /* Surfaces — page floor → lifted cards → recessed popovers */
+  --canvas:               #FFFFFF;
+  --surface:              #FCFCFC;
+  --surface-sunken:       #FFFFFF;
+  --surface-subtle:       #F2F2F2;
+
+  /* Ink — text hierarchy */
+  --ink:                  #16171C;
+  --ink-muted:            #5A5C68;
+  --ink-soft:             #3A3B42;
+
+  /* Actions + focus ring */
+  --action:               #16171C;
+  --action-on:            #FFFFFF;
+  --ring-focus:           #0766EE;
+
+  /* Time bar */
+  --accent-time:          #1F49B6;
+  --time-track:           #D9DAE1;
+
+  /* Lines */
+  --hairline:             #E4E4E4;
+  --field-line:           #B9BAC4;
+
+  /* Signal — status colors */
+  --signal-danger:        #D40924;
+  --signal-danger-on:     #F8F8F8;
+  --signal-success:       #00AD65;
+  --signal-success-on:    #F8F8F8;
+  --signal-warning:       #E5AE00;
+  --signal-warning-on:    #191000;
+}
+
+.dark {
+  /* Surfaces */
+  --canvas:               #0c0c0e;
+  --surface:              oklch(0.21 0.01 264);
+  --surface-sunken:       oklch(0.16 0.01 264);
+  --surface-subtle:       oklch(0.22 0.012 264);
+
+  /* Ink */
+  --ink:                  #f1f1f5;
+  --ink-muted:            #a3a4b2;
+  --ink-soft:             #c9cad4;
+
+  /* Actions + focus ring */
+  --action:               #f1f1f5;
+  --action-on:            #0c0c0e;
+  --ring-focus:           #8ba4ff;
+
+  /* Time bar */
+  --accent-time:          #8ba4ff;
+  --time-track:           #3a3b45;
+
+  /* Lines */
+  --hairline:             #25262d;
+  --field-line:           #3a3b45;
+
+  /* Signal */
+  --signal-danger:        oklch(0.7 0.19 25);
+  --signal-danger-on:     oklch(0.15 0 0);
+  --signal-success:       oklch(0.7 0.17 158);
+  --signal-success-on:    oklch(0.12 0.01 158);
+  --signal-warning:       oklch(0.82 0.16 86);
+  --signal-warning-on:    oklch(0.16 0.04 86);
+}
+
+/* Landing hero: the time bar is drawn once, on load. */
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+
+/* Follows the theme: native controls and the page's own scrollbar too. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    /* Not var(--font-sans): under `@theme inline` that variable keeps Tailwind's
+       default, only the generated `font-sans` utility gets ours. */
+    font-family: var(--font-schibsted), -apple-system, system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* One icon weight everywhere, whatever the size. */
+  .lucide {
+    stroke-width: 1.75;
+  }
+}
+
+@layer utilities {
+  /* Ghost scrollbar — visible on container hover only */
+  .scrollbar-light {
+    scrollbar-width: thin;
+  }
+
+  /* Firefox: ghost via scrollbar-color */
+  @supports (-moz-appearance: none) {
+    .scrollbar-light {
+      scrollbar-color: transparent transparent;
+    }
+    .scrollbar-light:hover {
+      scrollbar-color: rgba(161, 161, 170, 0.45) transparent;
+    }
+  }
+
+  /* Chrome/Safari: ghost via webkit pseudo-elements */
+  .scrollbar-light::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .scrollbar-light::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 12px 0;
+  }
+
+  .scrollbar-light::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  .scrollbar-light:hover::-webkit-scrollbar-thumb {
+    background: rgba(161, 161, 170, 0.45);
+  }
+
+  .scrollbar-light:hover::-webkit-scrollbar-thumb:hover {
+    background: rgba(161, 161, 170, 0.7);
+  }
+
+  /* Hide scrollbar while keeping scroll functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
